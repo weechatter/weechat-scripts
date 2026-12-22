@@ -1,24 +1,19 @@
+# SPDX-FileCopyrightText: 2013 oakkitten
+# SPDX-FileCopyrightText: 2010-2019 Nils Görs <weechatter@arcor.de>
+# SPDX-FileCopyrightText: 2026 ryoskzypu <ryoskzypu@proton.me>
 #
-# Copyright (c) 2010-2018 by Nils Görs <weechatter@arcor.de>
-# Copyleft (ɔ) 2013 by oakkitten
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # colors the channel text with nick color and also highlight the whole line
 # colorize_nicks.py script will be supported
-#
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 # history:
+# 4.0.2: fix formatting if a color reset is present
+# 4.0.1: fix display of multiline messages
+# 4.0: add compatibility with XDG directories (WeeChat >= 3.2)
+# 3.9: add compatibility with new weechat_print modifier data (WeeChat >= 2.9)
+# 3.8: new option custom_action_text (https://github.com/weechat/scripts/issues/313) (idea by 3v1n0)
+# 3.7: new option "alternate_color" (https://github.com/weechat/scripts/issues/333) (idea by snuffkins)
 # 3.6: new option "own_lines_color" (idea by Linkandzelda)
 #    : add help about "localvar" to option
 # 3.5: new options "highlight_words" and "highlight_words_color" (idea by jokrebel)
@@ -84,7 +79,7 @@
 
 use strict;
 my $PRGNAME     = "colorize_lines";
-my $VERSION     = "3.6";
+my $VERSION     = "4.0.2";
 my $AUTHOR      = "Nils Görs <weechatter\@arcor.de>";
 my $LICENCE     = "GPL3";
 my $DESCR       = "Colorize users' text in chat area with their nick color, including highlights";
@@ -100,19 +95,23 @@ my %config = ("buffers"                 => "all",       # all, channel, query
               "ignore_tags"             => "irc_ctcp",
               "highlight_words"         => "off",       # on, off
               "highlight_words_color"   => "black,darkgray",
+              "alternate_color"         => "",
+              "custom_action_text"      => "",
 );
 
 my %help_desc = ("buffers"                  => "Buffer type affected by the script (all/channel/query, default: all)",
                  "blacklist_buffers"        => "Comma-separated list of channels to be ignored (e.g. freenode.#weechat,*.#python)",
-                 "lines"                    => "Apply nickname color to the lines (off/on/nicks). The latter will limit highlighting to nicknames in option 'nicks'. You can use a localvar to color all lines with a given color (eg: /buffer set localvar_set_colorize_lines *yellow)",
-                 "highlight"                => "Apply highlight color to the highlighted lines (off/on/nicks). The latter will limit highlighting to nicknames in option 'nicks'",
-                 "nicks"                    => "Comma-separater list of nicks (e.g. freenode.cat,*.dog) OR file name starting with '/' (e.g. /file.txt). In the latter case, nicknames will get loaded from that file inside weechat folder (e.g. from ~/.weechat/file.txt). Nicknames in file are newline-separated (e.g. freenode.dog\\n*.cat)",
-                 "own_lines"                => "Apply nickname color to own lines (off/on/only). The latter turns off all other kinds of coloring altogether",
-                 "own_lines_color"          => "this color will be used for own messages. Set an empty value to use weechat.color.chat_nick_self",
+                 "lines"                    => "Apply nickname color to the lines (off/on/nicks). The latter will limit highlighting to nicknames in option 'nicks'. You can use a localvar to color all lines with a given color (eg: /buffer set localvar_set_colorize_lines *yellow). You'll have enable this option to use alternate_color.",
+                 "highlight"                => "Apply highlight color to the highlighted lines (off/on/nicks). The latter will limit highlighting to nicknames in option 'nicks'. Options 'weechat.color.chat_highlight' and 'weechat.color.chat_highlight_bg' will be used as colors.",
+                 "nicks"                    => "Comma-separater list of nicks (e.g. freenode.cat,*.dog) OR file name starting with '/' (e.g. /file.txt). In the latter case, nicknames will get loaded from that file inside weechat config folder. Nicknames in file are newline-separated (e.g. freenode.dog\\n*.cat)",
+                 "own_lines"                => "Apply nickname color to own lines (off/on/only). The latter turns off all other kinds of coloring altogether. This option has an higher priority than alternate_color option.",
+                 "own_lines_color"          => "this color will be used for own messages. Set an empty value to use weechat.color.chat_nick_self option",
                  "tags"                     => "Comma-separated list of tags to accept (see /debug tags)",
                  "ignore_tags"              => "Comma-separated list of tags to ignore (see /debug tags)",
                  "highlight_words"          => "highlight word(s) in text, matching word(s) in weechat.look.highlight",
-                 "highlight_words_color"    => "color for highlight word in text (fg:bg)",
+                 "highlight_words_color"    => "color for highlight word in text (format: fg,bg)",
+                 "alternate_color"          => "alternate between two colors for messages (format: fg,bg:fg,bg)",
+                 "custom_action_text"       => "customise the text attributes of ACTION message (note: content is evaluated, see /help eval)",
 );
 
 my @ignore_tags_array;
@@ -140,9 +139,21 @@ sub colorize_cb
         return $string unless (@tags_found);
     }
 
-# find buffer pointer
-    $modifier_data =~ m/([^;]*);([^;]*);/;
-    my $buf_ptr = weechat::buffer_search($1, $2);
+    # find buffer pointer and tags
+    my $buf_ptr = "";
+    my $tags = "";
+    if ($modifier_data =~ /^0x/)
+    {
+        # WeeChat >= 2.9
+        $modifier_data =~ m/([^;]*);(.*)/;
+        $buf_ptr = $1;
+        $tags = $2;
+    } else {
+        # WeeChat <= 2.8
+        $modifier_data =~ m/([^;]*);([^;]*);(.*)/;
+        $buf_ptr = weechat::buffer_search($1, $2);
+        $tags = $3;
+    }
     return $string if ($buf_ptr eq "");
 
     # find buffer name, server name
@@ -152,31 +163,42 @@ sub colorize_cb
     my $servername = weechat::buffer_get_string($buf_ptr, "localvar_server");
 
     # find stuff between \t
-    $string =~ m/^([^\t]*)\t(.*)/;
+    $string =~ m/^([^\t]*)\t(.*)/s;
     my $left = $1;
     my $right = $2;
 
     # find nick of the sender
     # find out if we are doing an action
-    my $nick = ($modifier_data =~ m/(^|,)nick_([^,]*)/) ? $2 : weechat::string_remove_color($left, "");
-    my $action = ($modifier_data =~ m/\birc_action\b/) ? 1 : 0;
+    my $nick = ($tags =~ m/(^|,)nick_([^,]*)/) ? $2 : weechat::string_remove_color($left, "");
+    my $action = ($tags =~ m/\birc_action\b/) ? 1 : 0;
 
     ######################################## get color
 
     my $color = "";
     my $my_nick = weechat::buffer_get_string($buf_ptr, "localvar_nick");
-    my $channel_color = weechat::color( get_localvar_colorize_lines($buf_ptr) );
+    my $channel_color = weechat::color( get_localvar($buf_ptr,"localvar_colorize_lines") );
+    my $alternate_last = get_localvar($buf_ptr,"localvar_colorize_lines_alternate");
+    my ($alternate_color1,$alternate_color2) = split(/:/,$config{alternate_color},2) if ( $config{alternate_color} ne "");
+
+#    weechat::print("","a: $alternate_color1");
+#    weechat::print("","b: $alternate_color2");
 
     if ($my_nick eq $nick)
     {
         # it's our own line
         # process only if own_lines is "on" or "only" (i.e. not "off")
-        return $string if ($config{own_lines} eq "off") && not ($channel_color);
+        return $string if ($config{own_lines} eq "off") && not ($channel_color) && ( $config{alternate_color} eq "" );
 
         $color = weechat::color($config{own_lines_color});
-        $color = weechat::color("chat_nick_self") if ($config{own_lines_color} eq "");
+
+        # "chat_nick_self" colors are fixed (\03115) and cannot have the "keep attribute"
+        # code set, so translate it to weechat's colors
+        $color = weechat::color(weechat::config_string(weechat::config_get("weechat.color.chat_nick_self"))) if ($config{own_lines_color} eq "");
 
         $color = $channel_color if ($channel_color) && ($config{own_lines} eq "off");
+
+        $color = get_alternate_color($buf_ptr,$alternate_last,$alternate_color1,$alternate_color2) if ( $config{alternate_color} ne "" ) &&
+        ( $config{own_lines} eq "off" );
 
     } else {
         # it's someone else's line
@@ -195,7 +217,7 @@ sub colorize_cb
             weechat::string_has_highlight_regex($right_nocolor, weechat::config_string(weechat::config_get("weechat.look.highlight_regex"))) ||
             weechat::string_has_highlight_regex($right_nocolor, weechat::buffer_get_string($buf_ptr, "highlight_regex"))
            )) {
-            # that's definitely a highlight! get a hilight color
+            # that's definitely a highlight! get a highlight color
             # and replace the first occurance of coloring, that'd be nick color
             $color = weechat::color('chat_highlight');
             $right =~ s/\31[^\31 ]+?\Q$nick/$color$nick/ if ($action);
@@ -207,6 +229,8 @@ sub colorize_cb
            ) {
             $color = weechat::info_get('irc_nick_color', $nick);
             $color = $channel_color if ($channel_color); 
+
+            $color = get_alternate_color($buf_ptr,$alternate_last,$alternate_color1,$alternate_color2) if ( $config{alternate_color} ne "");
         } else {
             # oh well
             return $string if ($config{highlight_words} ne "on");
@@ -244,11 +268,26 @@ sub colorize_cb
             }
             }
     ######################################## inject colors and go!
+
+    # color doesn't have a "keep attribute", so replace its code to keep them
+    # when there's a reset color code (\031\034) in the line
+    my $keep_attr = "|";
+    if ($color !~ /\Q$keep_attr\E/) {
+        $color =~ s/
+            \o{031}
+            (?> [F*] | F@ | \*@)
+            [*!\/_%.]?
+            \K
+            (\d{2,5}+)
+        /${keep_attr}$1/x;
+    }
+
     my $out = "";
     if ($action) {
         # remove the first color reset - after * nick
         # make other resets reset to our color
         $right =~ s/\34//;
+        $color = weechat::string_eval_expression($config{custom_action_text}, {}, {}, {}) if ( $config{custom_action_text} ne "");
         $right =~ s/\34/\34$color/g;
         $out = $left . "\t" . $right . "\34"
     } else {
@@ -260,11 +299,31 @@ sub colorize_cb
     return $out;
 }
 
-sub get_localvar_colorize_lines
+sub get_localvar
 {
-    my ( $buf_ptr ) = @_;
+    my ( $buf_ptr,$localvar ) = @_;
+    return weechat::buffer_get_string($buf_ptr, "$localvar");
+}
 
-    return weechat::buffer_get_string($buf_ptr, "localvar_colorize_lines");
+sub set_localvar
+{
+    my ( $buf_ptr,$value ) = @_;
+    weechat::buffer_set($buf_ptr, "localvar_set_colorize_lines_alternate", "$value");
+}
+
+sub get_alternate_color
+{
+    my ( $buf_ptr, $alternate_last,$alternate_color1,$alternate_color2 ) = @_;
+    my $color;
+    if (($alternate_last eq "") or ($alternate_last eq "0"))
+    {
+        $color = weechat::color($alternate_color1);
+        set_localvar($buf_ptr,"1");
+    } else {
+        $color = weechat::color($alternate_color2);
+        set_localvar($buf_ptr,"0");
+    }
+    return $color;
 }
 #################################################################################################### config
 
@@ -274,7 +333,8 @@ sub get_localvar_colorize_lines
 sub nicklist_read
 {
     return if (substr($config{nicks}, 0, 1) ne "/");
-    my $file = weechat::info_get("weechat_dir", "") . $config{nicks};
+    my $options = { "directory" => "config" };
+    my $file = weechat::string_eval_path_home("%h" . $config{nicks}, {}, {}, $options);
     return unless -e $file;
     my $nili = "";
     open (WL, "<", $file) || DEBUG("$file: $!");
