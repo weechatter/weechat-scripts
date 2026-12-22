@@ -1,51 +1,64 @@
+# SPDX-FileCopyrightText: 2011-2019 w8rabbit <w8rabbit@mail.i2p>
+# SPDX-FileCopyrightText: 2026 nils_2@libera.#weechat
 #
-# Copyright (c) 2011-2013 by w8rabbit (w8rabbit[at]mail[dot]i2p)
-# or from outside i2p: w8rabbit[at]i2pmail[dot]org
-#
-# Script is under GPL3.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# From outside i2p: w8rabbit[at]i2pmail[dot]org
 #
 # Script is inspired by NullPointerException's xchat script
 #
 # thanks to darrob for hard beta-testing
 #
-# 1.8: fix: regex on tags
-# 1.7: add support of colors with format "${color:xxx}" (>= WeeChat 0.4.2)
-# 1.6: add wildcard "*" for supported_bot_names.
-# 1.5: cleaned up code and make it more readable
-# 1.4: fix: problem with tag "prefix_nick_ccc"
-#      improved: Nicks will be displayed the same way in Nicklist like in channel buffer.
-# 1.3: fix: action message (/me) was printed twice for some remote server
+# 1.10.1: add SPDX copyright and license tags
+# 1.10 : add: support for Twitch-style relay messages "[Twitch] <nick> message"
+# 1.9.7: fix: a warning about declaration in same scope
+#        remove: unnecessary callback function
+# 1.9.6: fix: nick parsing with messages containing @ and >
+# 1.9.5: add compatibility with matrix-appservice-irc
+# 1.9.4: add compatibility with other kind of messages than irc
+# 1.9.3: add compatibility with new weechat_print modifier data (WeeChat >= 2.9)
+# 1.9.2: add: i2pr-support
+# 1.9.1: fix: uninitialized value (by arza)
+#        fix: indentation
+# 1.9:   add: Gitter support
+# 1.8:   fix: regex on tags
+# 1.7:   add: support of colors with format "${color:xxx}" (>= WeeChat 0.4.2)
+# 1.6:   add: wildcard "*" for supported_bot_names.
+# 1.5:   cleaned up code and make it more readable
+# 1.4:   fix: problem with tag "prefix_nick_ccc"
+#        improved:  Nicks will be displayed the same way in Nicklist like in channel buffer.
+# 1.3:   fix: action message (/me) was printed twice for some remote server
 # 1.2.1: fix: add_relay_nick_to_nicklist()
-# 1.2: add: a warning will be displayed if a wrecked message was received
-#      add: debug mode (especially for darrob :-)
-#      improved: whitespaces will be removed in front of message-text
-# 1.1: cleaned up code and made it more readable!!!
-#       add: ACTION messages for "uuu" will be displayed now
-#       improved: relaynet_color option (read online help)
-#       fix: quoted "relaynet/relaynick" in cloudc2sd
-# 1.0.1:add: new option "relaynet_color" and "relaynet_to_nicklist"
-#       fix: network for cloudc2sd relaybot wasn't displayed
-# 1.0: add: cloudc2sd relaybot. (thanks to killyourtv for beta-testing)
-# 0.9: improved: tag-regex for latest weechat version (v0.3.8)
-#      add: option "blacklist" to ignore relaynicks (suggested by darrob)
-#      fix: regex for FLIP (by operhiem1)
-#      improved: nick-modes from relaynicks will not be displayed in nicklist/nickname anymore(for nick auto-completion)
-#      NOTE: weechat can handle more than one nick-mode internally, but it will only display the highest rated nick-mode in nicklist.
-# 0.8: regex for FLIP bot improved (reported by user)
-#      fix: problem with nicks in nicklist (thanks to KillYourTV and user)
-#      fix: weechat crash when closing buffer with relay nicks in nicklist
-#      fix: problem with not displaying first relay nick in nicklist
-#      improved: support of colorize_lines script.
-# 0.7: relay nicks will be displayed in nicklist (in its own group)
-#      new option "unexpected_msg_handling".
-# 0.6: FLIPRelayBot implemented (suggested by darrob)
-# 0.5: relay indicator for actions added
-# 0.4: hardcoded code removed (weechat 0.3.4 and higher required)
-# 0.3: option suppress_relaynet and suppress_relaynet_channels added.
-#      multi-server support added.
-# 0.2: scriptname changed from parse_bot_msg to parse_relayed_msg (suggested by darrob)
-#      added version check to use prio for hook_modifier()
-# 0.1: - initial release -
+# 1.2:   add: a warning will be displayed if a wrecked message was received
+#        add:  debug mode (especially for darrob :-)
+#        improved:  whitespaces will be removed in front of message-text
+# 1.1:   cleaned up code and made it more readable!!!
+#        add: ACTION messages for "uuu" will be displayed now
+#        improved:  relaynet_color option (read online help)
+#        fix:  quoted "relaynet/relaynick" in cloudc2sd
+# 1.0.1: add: new option "relaynet_color" and "relaynet_to_nicklist"
+#        fix: network for cloudc2sd relaybot wasn't displayed
+# 1.0:   add: cloudc2sd relaybot. (thanks to killyourtv for beta-testing)
+# 0.9:   improved: tag-regex for latest weechat version (v0.3.8)
+#        add: option "blacklist" to ignore relaynicks (suggested by darrob)
+#        fix: regex for FLIP (by operhiem1)
+#        improved: nick-modes from relaynicks will not be displayed in nicklist/nickname anymore (for nick auto-completion)
+#        NOTE: weechat can handle more than one nick-mode internally, but it will only display the highest rated nick-mode in nicklist.
+# 0.8:   improved: regex for FLIP bot (reported by user)
+#        fix: problem with nicks in nicklist (thanks to KillYourTV and user)
+#        fix: weechat crash when closing buffer with relay nicks in nicklist
+#        fix: problem with not displaying first relay nick in nicklist
+#        improved: support of colorize_lines script.
+# 0.7:   relay nicks will be displayed in nicklist (in its own group)
+#        new option "unexpected_msg_handling".
+# 0.6:   FLIPRelayBot implemented (suggested by darrob)
+# 0.5:   relay indicator for actions added
+# 0.4:   hardcoded code removed (weechat 0.3.4 and higher required)
+# 0.3:   option suppress_relaynet and suppress_relaynet_channels added.
+#        multi-server support added.
+# 0.2:   scriptname changed from parse_bot_msg to parse_relayed_msg (suggested by darrob)
+#        added version check to use prio for hook_modifier()
+# 0.1:   - initial release -
 
 
 # http://w8rabbit.i2p/parse_relayed_msg.html
@@ -61,13 +74,14 @@
 
 use strict;
 my $SCRIPT_NAME         = "parse_relayed_msg";
-my $SCRIPT_VERSION      = "1.8";
+my $SCRIPT_VERSION      = "1.10.1";
 my $SCRIPT_DESCR        = "proper integration of remote users' nicknames in channel and nicklist";
 my $SCRIPT_AUTHOR       = "w8rabbit";
 my $SCRIPT_LICENCE      = "GPL3";
 
 # =============== options ===============
-my %option = (  "supported_bot_names" => "cloudrelay*,MultiRelay*,FLIPRelayBot*,i2pRelay,u2,uuu,RelayBot,lll,iRelay,fox,wolf,hawk,muninn,gribble,vulpine",
+my %option = (  "supported_bot_names"   => "i2pr,cloudrelay*,MultiRelay*,FLIPRelayBot*,i2pRelay,u2,uuu,RelayBot,lll,iRelay,fox,wolf,hawk,muninn,gribble,vulpine,*GitterBot",
+                "supported_message_kinds" => "irc_privmsg,matrix_message",
                 "debug"                 => "off",
                 "blacklist"             => "",
                 "servername"            => "i2p,freenet",
@@ -83,10 +97,11 @@ my %option = (  "supported_bot_names" => "cloudrelay*,MultiRelay*,FLIPRelayBot*,
 
 my %script_desc = ( "blacklist"           => "Comma-separated list of relayed nicknames to be ignored (similar to /ignore). The format is case-sensitive: <server>.<relaynick>",
                     "supported_bot_names" => "Comma-separated list of relay bots.",
+                    "supported_message_kinds" => "Comma-separated list of message kinds.",
                     "debug"               => "Enable output of raw IRC messages. This is a developer feature and should generally be turned off. The format is:  <servername>:<botname> (default: off)",
                     "servername"          => "Comma-separated list of internal servers to enable $SCRIPT_NAME for. (default: i2p,freenet)",
-                    "nick_mode"           => "Prefix character used to mark relayed nicknames. (default: ⇅). Since WeeChat 0.4.2 you can use format \${color:xxx}, eg: \${color:yellow}⇅",
-                    "nick_mode_color"     => "Color of the prefix character. (default: yellow). This option is obsolet since WeeChat 0.4.2 (see option nick_mode)",
+                    "nick_mode"           => "Prefix character used to mark relayed nicknames. (default: ⇅). Since WeeChat 0.4.2 you can use format \${color:xxx} but this doesn't affect nicklist.",
+                    "nick_mode_color"     => "Color of the prefix character. (default: yellow)",
                     "suppress_relaynet"   => "Hide nicknames' network part (if applicable). (default: off)",
                     "suppress_relaynet_channels" => "Comma-separated list of channels to activate suppress_relaynet in. Format: \"servername.channel\", e.g. \"i2p.#i2p-dev,freenode.#weechat\". (default: \"\" (i.e. global))",
                     "relaynet_color"      => "Color of nicknames' network part. Leave blank for altering colors. (default: \"\")",
@@ -97,6 +112,7 @@ my %script_desc = ( "blacklist"           => "Comma-separated list of relayed ni
 # =============== internal values ===============
 my $weechat_version             = "";
 my @bot_nicks                   = "";
+my @message_kinds               = "";
 my @list_of_server              = "";
 my @suppress_relaynet_channels  = "";
 my @blacklist                   = "";
@@ -111,17 +127,32 @@ sub parse_relayed_msg_cb
     my ( $data, $modifier, $modifier_data, $string ) = @_;
 
     # its neither a channel nor a query buffer
-    return $string if ( index( $modifier_data,"irc_privmsg" ) == -1 or $modifier_data eq "" );
+    my $result = should_handle_modifier($modifier_data);
+    return $string unless ($result);
 
-    $modifier_data =~ (m/irc;(.+?)\.(.+?)\;/);                              # irc;servername.channelname;
-    my $servername = $1;
-    my $channelname = $2;
+    my $buffer = "";
+    my $tags = "";
+    if ($modifier_data =~ /0x/)
+    {
+        # WeeChat >= 2.9
+        $modifier_data =~ m/([^;]*);(.*)/;
+        $buffer = $1;
+        $tags = $2;
+    }
+    else {
+        # WeeChat <= 2.8
+        $modifier_data =~ m/([^;]*);([^;]*);(.*)/;
+        $buffer = weechat::buffer_search($1, $2);
+        $tags = $3;
+    }
+    my $servername = weechat::buffer_get_string($buffer, "localvar_server");
+    my $channelname = weechat::buffer_get_string($buffer, "localvar_channel");
 
-    return $string if (not defined $servername or not defined $channelname);
+    return $string if ($servername eq "" or $channelname eq "");
 
     return $string  if ( !grep /^$servername$/, @list_of_server );          # does server exists?
 
-    my $buf_ptr = weechat::buffer_search("irc",$servername . "." . $channelname);
+    my $buf_ptr = $buffer;
 
     $string =~ m/^(.*)\t(.*)/;                                              # nick[tab]string
     my $nick = $1;                                                          # get the nick name (with prefix!)
@@ -133,14 +164,14 @@ sub parse_relayed_msg_cb
     $nick = $2;
 
     # display_mode : 0 = /, 1 = @
-    my $result = string_mask_to_regex($nick);
-    if ($result)
+    my $result_smtr = string_mask_to_regex($nick);
+    if ($result_smtr)
 #    if ( grep /^$nick$/, @bot_nicks )                                       # does a bot exists?
     {
         my $blacklist_raw = weechat::config_get_plugin("blacklist");
         @blacklist = split( /,/,$blacklist_raw);
         # message from muninn bot!
-        if ( $line =~ m/^<([^@]+)@([^>]+)\>\s(.+)$/ )
+        if ( $line =~ m/^<([^@>]+)@([^>]+)\>\s(.+)$/ )
         {
             my ($relaynick, $relaynet, $relaymsg) = ($1,$2,$3);
             if ( grep /^$servername.$relaynick$/, @blacklist )              # check for ignored relay nicks
@@ -177,8 +208,66 @@ sub parse_relayed_msg_cb
             weechat::print_date_tags($buf_ptr,0,$modifier_data,$string);
             return "";
         }
-        # message from FLIP
-        elsif ( $line =~ m/^\[(.+?)\] (.+)$/ )
+        # PRIVMSG #i2p :[Freenode/nickname] here is the message.
+        elsif ( $line =~ m/^[\(\[`](.+?)\/(.+?)[\)\]`] (.+)$/ )
+        {
+            my ($relayserver,$relaynick,$relaymsg) = ($1,$2,$3);
+            if ( grep /^$servername.$relaynick$/, @blacklist )              # check for ignored relay nicks
+            {
+                return '';                                                  # delete message from ignored relaynick
+            }
+            my $nick_mode = "";
+            ($relaynick,$nick_mode) = check_nick_mode($buf_ptr,$relaynick);
+            add_relay_nick_to_nicklist($buf_ptr,$relaynick,"");
+            (undef, $relaymsg) = colorize_lines($modifier_data,$relaynick, $relaymsg);
+
+            $string = create_string_without_relaynet($servername,$channelname,$relaynick,$nick_mode,$relaymsg);
+
+            $modifier_data = change_tags_for_message( $buf_ptr,$relaynick,"",$modifier_data,"" );
+            weechat::print_date_tags($buf_ptr,0,$modifier_data,$string);
+            return "";
+        }
+        # message from matrix-appservice-irc
+        elsif ( $line =~ m/^\[\w\] <@([^>]+)> (.+)$/ )
+        {
+            my ($relaynick,$relaymsg) = ($1,$2);
+            if ( grep /^$servername.$relaynick$/, @blacklist )              # check for ignored relay nicks
+            {
+                return '';                                                  # delete message from ignored relaynick
+            }
+            my $nick_mode = "";
+            ($relaynick,$nick_mode) = check_nick_mode($buf_ptr,$relaynick);
+            add_relay_nick_to_nicklist($buf_ptr,$relaynick,"");
+            (undef, $relaymsg) = colorize_lines($modifier_data,$relaynick, $relaymsg);
+
+            $string = create_string_without_relaynet($servername,$channelname,$relaynick,$nick_mode,$relaymsg);
+
+            $modifier_data = change_tags_for_message( $buf_ptr,$relaynick,"",$modifier_data,"" );
+            weechat::print_date_tags($buf_ptr,0,$modifier_data,$string);
+            return "";
+        }
+        # message from Twitch (and similar) relay bots
+        # [Twitch] <nickname> here comes the message
+        elsif ( $line =~ m/^\[([^\]]+)\] <([^>]+)> (.+)$/ )
+        {
+            my ($relaynet,$relaynick,$relaymsg) = ($1,$2,$3);
+            if ( grep /^$servername.$relaynick$/, @blacklist )              # check for ignored relay nicks
+            {
+                return '';                                                  # delete message from ignored relaynick
+            }
+            my $nick_mode = "";
+            ($relaynick,$nick_mode) = check_nick_mode($buf_ptr,$relaynick);
+            add_relay_nick_to_nicklist($buf_ptr,$relaynick,"");
+            (undef, $relaymsg) = colorize_lines($modifier_data,$relaynick, $relaymsg);
+
+            $string = create_string_without_relaynet($servername,$channelname,$relaynick,$nick_mode,$relaymsg);
+
+            $modifier_data = change_tags_for_message( $buf_ptr,$relaynick,"",$modifier_data,"" );
+            weechat::print_date_tags($buf_ptr,0,$modifier_data,$string);
+            return "";
+        }
+        # message from FLIP & Gitter
+        elsif ( $line =~ m/^[\(\[`](.+?)[\)\]`] (.+)$/ )
         {
             my ($relaynick,$relaymsg) = ($1,$2);
             if ( grep /^$servername.$relaynick$/, @blacklist )              # check for ignored relay nicks
@@ -198,7 +287,7 @@ sub parse_relayed_msg_cb
         }
         # message from cloudc2sd
         # :u2!u@irc2p PRIVMSG #relaytest :/botname/nickname> here comes the message
-        elsif ( $line =~ m/^\/([^\/]+)\/([^\>]+)\>\s(.+)$/ )
+        elsif ( $line =~ m/^([^\/]+)\/([^\>]+)\>\s(.+)$/ )
         {
             my ($relaynet,$relaynick,$relaymsg) = ($1,$2,$3);
 
@@ -588,7 +677,6 @@ sub add_relay_nick_to_nicklist
 # check out every x minutes if nick is not too old
 sub check_own_nicklist
 {
-    my ($data, $signal, $signal_data) = @_;
     my $current_time = time();
     my $timer = $option{"timer"};
     while (my ($name, $time) = each %nick_timer)
@@ -598,7 +686,7 @@ sub check_own_nicklist
             # delete nick from %hash and from nicklist
             my ($buf_ptr, $relaynick) = split( /\./, $name );
             my $ptr_group = weechat::nicklist_search_group($buf_ptr,"",$group_name);
-            return if ( $ptr_group eq "" );
+            next if ( $ptr_group eq "" );
             my $ptr_nick_gui = weechat::nicklist_search_nick($buf_ptr, $ptr_group, $relaynick);
             if ( $ptr_nick_gui ne "" )
             {
@@ -629,12 +717,13 @@ sub init_config
             $option{$opt} = weechat::config_get_plugin($opt);
         }
     }
-
-@bot_nicks = split( /,/, $option{supported_bot_names} );                                # read bot names
-@list_of_server = split( /,/, $option{servername} );                                    # read server
-@suppress_relaynet_channels = split( /,/, $option{suppress_relaynet_channels} );        # read channels
-@blacklist = split( /,/, $option{blacklist} );                                          # read blacklist of relay nicks
-
+    
+    @bot_nicks = split( /,/, $option{supported_bot_names} );                                # read bot names
+    @message_kinds = split( /,/, $option{supported_message_kinds} );                        # read supported_message_kinds
+    @list_of_server = split( /,/, $option{servername} );                                    # read server
+    @suppress_relaynet_channels = split( /,/, $option{suppress_relaynet_channels} );        # read channels
+    @blacklist = split( /,/, $option{blacklist} );                                          # read blacklist of relay nicks
+    
     if (($weechat_version ne "") && ($weechat_version >= 0x00030500))
     {
         foreach my $option ( keys %script_desc )
@@ -655,6 +744,11 @@ sub toggle_config_by_set
     {
         @bot_nicks = "";
         @bot_nicks = split( /,/, $option{supported_bot_names} );
+    }
+    if ( $name eq "supported_message_kinds" )
+    {
+        @message_kinds = "";
+        @message_kinds = split( /,/, $option{supported_message_kinds} );
     }
     if ( $name eq "servername" )
     {
@@ -740,6 +834,21 @@ sub shutdown
         weechat::nicklist_remove_nick($buf_ptr,$ptr_nick_gui);
     }
 return weechat::WEECHAT_RC_OK;
+}
+
+sub should_handle_modifier
+{
+    my ($modifier_data) = @_;
+
+    foreach ( @message_kinds ){
+        my $message_kind = weechat::string_mask_to_regex($_);
+        if (index( $modifier_data,$message_kind ) != -1)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
 }
 
 # ========= string_mask_to_regex() =========
