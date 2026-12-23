@@ -1532,8 +1532,10 @@ def watch_timer_cb(data, remaining_calls):
 
 def completion_cb(data, completion_item, buffer, completion):
     names = set(saved_note_names()) | set(notes.keys())
+    # completion_list_add exists since WeeChat 2.9
+    list_add = getattr(weechat, "completion_list_add", None) or weechat.hook_completion_list_add
     for name in sorted(names):
-        weechat.hook_completion_list_add(completion, name, 0, weechat.WEECHAT_LIST_POS_SORT)
+        list_add(completion, name, 0, weechat.WEECHAT_LIST_POS_SORT)
     return weechat.WEECHAT_RC_OK
 
 
