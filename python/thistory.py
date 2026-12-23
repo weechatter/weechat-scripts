@@ -19,6 +19,7 @@
 #   /thistory [channel]                    show the last topics
 #   /thistory -restore <number> [channel]  set a topic of the history again
 #   /thistory -add <topic>                 store a template (not sent to channel)
+#   /thistory -last [number]               show the latest changes of all channels
 #   /thistory -search <text>               search the topics of all channels
 #   /thistory -del <number> [channel]      delete a single topic or template
 #   /thistory -clear [channel]             delete the history of a channel
@@ -48,7 +49,7 @@ import weechat
 
 SCRIPT_NAME = "thistory"
 SCRIPT_AUTHOR = "nils_2 <weechatter@arcor.de>"
-SCRIPT_VERSION = "1.0"
+SCRIPT_VERSION = "1.1"
 SCRIPT_LICENSE = "GPL-3.0-or-later"
 SCRIPT_DESC = "Keeps information about the most recent topics of the channels you are on"
 
@@ -70,6 +71,7 @@ DEFAULTS = {
 }
 
 REQUEST_INTERVAL = 3  # seconds between two requests for missing authors
+LAST_CHANGES = 5      # default number of changes for /thistory -last
 SAVE_INTERVAL = 60  # seconds between two writes, if something has changed
 PLAYBACK_AGE = 60   # messages older than this (seconds) are bouncer playback
 CLOCK_TOLERANCE = 300  # allowed clock difference of bouncer and server (seconds)
@@ -534,6 +536,30 @@ def delete_topic(buffer, args):
                  % (number, bold(channel), format_entry(server, deleted)))
 
 
+def show_last(buffer, args):
+    """Show the most recent topic changes of all servers and channels."""
+    number = args or str(LAST_CHANGES)
+    if not re.match(r"[0-9]+$", number) or int(number) < 1:
+        weechat.prnt(buffer, "Usage: /thistory -last [number]")
+        return
+    changes = []
+    for server, channels in topics.items():
+        for channel in channels:
+            history = get_history(server, channel)
+            for entry, previous in zip(history, history[1:] + [None]):
+                if entry["time"] is not None:
+                    changes.append((server, entry, previous))
+    if not changes:
+        weechat.prnt(buffer, "No topic changes with a known date")
+        return
+    changes.sort(key=lambda change: change[1]["time"], reverse=True)
+    weechat.prnt(buffer, "Latest topic changes:")
+    for server, entry, previous in changes[:int(number)]:
+        name = "%s.%s" % (find_server(server) or server, entry["channel"])
+        weechat.prnt(buffer, "%s%s: %s" % (bold(name), buffer_number(server, entry["channel"]),
+                                           format_entry(server, entry, previous)))
+
+
 def search_topics(buffer, text):
     if not text:
         weechat.prnt(buffer, "Usage: /thistory -search <text>")
@@ -613,7 +639,7 @@ def cmd_topichistory(data, buffer, args):
     # only strip spaces: strip() would remove IRC formatting codes, too
     option, _, rest = args.strip(" ").partition(" ")
     actions = {"-restore": restore_topic, "-add": add_template,
-               "-search": search_topics, "-del": delete_topic,
+               "-last": show_last, "-search": search_topics, "-del": delete_topic,
                "-clear": clear_history}
     if option in actions:
         actions[option](buffer, rest.strip(" "))
@@ -754,12 +780,13 @@ if __name__ == "__main__" and weechat.register(
         weechat.hook_command(
             command, "show and manage the most recent topics of a channel",
             "[<channel>] || -restore <number> [<channel>] || -add <topic>"
-            " || -search <text> || -del <number> [<channel>] || -clear [<channel>]",
+            " || -last [<number>] || -search <text> || -del <number> [<channel>] || -clear [<channel>]",
             " channel: channel name (default: current channel), "
             "or server.#channel for another server\n"
             "-restore: set the topic with this number again\n"
             "    -add: store a topic as template for the current channel, "
             "without setting it\n"
+            "   -last: show the latest topic changes of all channels (default: 5)\n"
             " -search: search the stored topics of all channels, "
             "(#3) is the number of the buffer\n"
             "    -del: delete a single topic or template\n"
@@ -786,6 +813,8 @@ if __name__ == "__main__" and weechat.register(
             "  store a template and set it later (number as shown by /%(cmd)s):\n"
             "    /%(cmd)s -add Welcome | next meeting: friday\n"
             "    /%(cmd)s -restore 4\n"
+            "  show the latest 10 topic changes of all channels:\n"
+            "    /%(cmd)s -last 10\n"
             "  search \"release party\" in all stored topics:\n"
             "    /%(cmd)s -search release party\n"
             "  delete topic number 3 of the current channel:\n"
@@ -797,6 +826,7 @@ if __name__ == "__main__" and weechat.register(
             "%(thistory_channels)"
             " || -restore %(thistory_numbers) %(thistory_channels)"
             " || -add %(irc_channel_topic)"
+            " || -last %-"
             " || -search %-"
             " || -del %(thistory_numbers) %(thistory_channels)"
             " || -clear %(thistory_channels)",
